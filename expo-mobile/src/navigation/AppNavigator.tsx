@@ -46,27 +46,29 @@ function MainTabs() {
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: COLORS.primaryGreen,
-        tabBarInactiveTintColor: COLORS.mutedInk,
+        tabBarActiveTintColor: COLORS.ink,
+        tabBarInactiveTintColor: 'rgba(15, 23, 42, 0.55)',
         tabBarStyle: {
-          backgroundColor: COLORS.surface,
-          borderTopColor: COLORS.border,
+          backgroundColor: COLORS.primaryGreen,
+          borderTopWidth: 0,
+          elevation: 0,
+          shadowOpacity: 0,
           height: 60 + Math.max(insets.bottom, 6),
           paddingBottom: Math.max(insets.bottom, 8),
           paddingTop: 6,
         },
         tabBarLabelStyle: {
-          fontSize: 10,
+          fontSize: 11,
           fontWeight: '700',
         },
         tabBarIcon: ({ color, size, focused }) => {
           let iconName: keyof typeof Ionicons.glyphMap = 'home-outline';
           if (route.name === 'Home') iconName = focused ? 'home' : 'home-outline';
-          else if (route.name === 'Listings') iconName = focused ? 'search' : 'search-outline';
+          else if (route.name === 'Listings') iconName = focused ? 'list' : 'list-outline';
           else if (route.name === 'Hub') iconName = focused ? 'compass' : 'compass-outline';
           else if (route.name === 'Saved') iconName = focused ? 'heart' : 'heart-outline';
-          else if (route.name === 'Chats') iconName = focused ? 'chatbubbles' : 'chatbubbles-outline';
-          else if (route.name === 'Profile') iconName = focused ? 'person' : 'person-outline';
+          else if (route.name === 'Chats') iconName = focused ? 'chatbubble-ellipses' : 'chatbubble-ellipses-outline';
+          else if (route.name === 'Profile') iconName = focused ? 'settings' : 'settings-outline';
           return <Ionicons name={iconName} size={size - 2} color={color} />;
         },
       })}
@@ -80,7 +82,7 @@ function MainTabs() {
         component={ChatsScreen}
         options={{
           tabBarBadge: unreadChatCount > 0 ? unreadChatCount : undefined,
-          tabBarBadgeStyle: { backgroundColor: COLORS.danger, color: '#fff', fontSize: 10 },
+          tabBarBadgeStyle: { backgroundColor: COLORS.danger, color: '#fff', fontSize: 10, fontWeight: '800' },
         }}
       />
       <Tab.Screen name="Profile" component={SettingsScreen} />
@@ -95,8 +97,7 @@ export function AppNavigator() {
   if (authLoading) {
     return (
       <View style={styles.loadingWrap}>
-        <ActivityIndicator size="large" color={COLORS.accentGold} />
-        <Text style={styles.loadingText}>Loading NearU...</Text>
+        <ActivityIndicator size="large" color="#FFFFFF" />
       </View>
     );
   }
@@ -105,12 +106,12 @@ export function AppNavigator() {
     <View style={styles.flex}>
       {syncError ? (
         <View style={[styles.errorBanner, { paddingTop: Math.max(insets.top, 8) + 6 }]}>
-          <Ionicons name="alert-circle" size={16} color="#fff" />
+          <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
           <Text style={styles.errorText} numberOfLines={2}>
             {syncError}
           </Text>
           <Pressable onPress={clearSyncError} hitSlop={8}>
-            <Ionicons name="close" size={18} color="#fff" />
+            <Text style={styles.errorDismiss}>Dismiss</Text>
           </Pressable>
         </View>
       ) : null}
@@ -132,31 +133,33 @@ export function AppNavigator() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.background },
+  flex: { flex: 1, backgroundColor: COLORS.primaryGreen },
   loadingWrap: {
     flex: 1,
-    backgroundColor: COLORS.deepGreen,
+    backgroundColor: COLORS.primaryGreen,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 12,
-  },
-  loadingText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '700',
   },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: COLORS.danger,
+    backgroundColor: '#FEF2F2',
+    borderBottomWidth: 1,
+    borderBottomColor: '#FECACA',
     paddingHorizontal: 14,
-    paddingBottom: 10,
+    paddingBottom: 8,
   },
   errorText: {
     flex: 1,
-    color: '#fff',
+    color: COLORS.danger,
     fontSize: 12,
     fontWeight: '600',
+  },
+  errorDismiss: {
+    color: COLORS.danger,
+    fontSize: 12,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
   },
 });

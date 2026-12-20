@@ -134,30 +134,35 @@ export function ToolsScreen() {
   };
 
   return (
-    <View style={[styles.flex, { paddingTop: Math.max(insets.top, 8) }]}>
-      <View style={styles.header}>
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
         <Text style={styles.headerTitle}>Student Hub</Text>
-        <View style={styles.segmented}>
-          {SECTIONS.map((s) => (
-            <Pressable
-              key={s.key}
-              onPress={() => setSection(s.key)}
-              style={[styles.segBtn, section === s.key && styles.segBtnActive]}
-            >
-              <Ionicons
-                name={s.icon}
-                size={14}
-                color={section === s.key ? '#fff' : COLORS.deepGreen}
-              />
-              <Text style={[styles.segText, section === s.key && styles.segTextActive]}>
-                {s.label}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}>
+      <View style={styles.bodySurface}>
+        <View style={styles.hubTabs}>
+          {SECTIONS.map((s) => {
+            const active = section === s.key;
+            return (
+              <Pressable
+                key={s.key}
+                onPress={() => setSection(s.key)}
+                style={[styles.hubTab, active && styles.hubTabActive]}
+              >
+                <Ionicons
+                  name={s.icon}
+                  size={15}
+                  color={active ? COLORS.deepGreen : COLORS.mutedInk}
+                />
+                <Text style={[styles.hubTabText, active && styles.hubTabTextActive]}>
+                  {s.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 32 }}>
         {section === 'roommates' ? (
           <>
             <View style={styles.card}>
@@ -449,39 +454,48 @@ export function ToolsScreen() {
             </View>
           </>
         ) : null}
-      </ScrollView>
+        </ScrollView>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.background },
+  screen: { flex: 1, backgroundColor: COLORS.primaryGreen },
   header: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.primaryGreen,
     paddingHorizontal: 16,
-    paddingTop: 10,
     paddingBottom: 12,
+  },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
+  bodySurface: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
+  hubTabs: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.border,
-    gap: 10,
   },
-  headerTitle: { fontSize: 20, fontWeight: '900', color: COLORS.ink },
-  segmented: { flexDirection: 'row', gap: 6 },
-  segBtn: {
+  hubTab: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
-    paddingVertical: 8,
-    borderRadius: 10,
-    backgroundColor: COLORS.background,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    paddingVertical: 12,
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
   },
-  segBtnActive: { backgroundColor: COLORS.deepGreen, borderColor: COLORS.deepGreen },
-  segText: { fontSize: 10, fontWeight: '800', color: COLORS.deepGreen },
-  segTextActive: { color: '#fff' },
+  hubTabActive: {
+    borderBottomColor: COLORS.primaryGreen,
+  },
+  hubTabText: { fontSize: 11, fontWeight: '700', color: COLORS.mutedInk },
+  hubTabTextActive: { color: COLORS.deepGreen },
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
@@ -490,7 +504,7 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  cardTitle: { fontSize: 15, fontWeight: '800', color: COLORS.ink, flexShrink: 1 },
+  cardTitle: { fontSize: 15, fontWeight: '700', color: COLORS.ink, flexShrink: 1 },
   cardSub: { fontSize: 12, color: COLORS.mutedInk, lineHeight: 17 },
   actionRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
   primaryBtn: {
@@ -501,71 +515,71 @@ const styles = StyleSheet.create({
     gap: 6,
     backgroundColor: COLORS.primaryGreen,
     paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    borderRadius: 20,
   },
-  primaryBtnText: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  primaryBtnText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
   outlineBtn: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
-    borderWidth: 1.2,
-    borderColor: COLORS.deepGreen,
+    backgroundColor: COLORS.accentGold,
     paddingVertical: 10,
-    paddingHorizontal: 12,
-    borderRadius: 10,
+    paddingHorizontal: 14,
+    borderRadius: 20,
   },
-  outlineBtnText: { color: COLORS.deepGreen, fontSize: 12, fontWeight: '800' },
+  outlineBtnText: { color: COLORS.ink, fontSize: 13, fontWeight: '700' },
   row: { flexDirection: 'row', gap: 8 },
-  label: { fontSize: 11, fontWeight: '700', color: COLORS.mutedInk },
+  label: { fontSize: 12, fontWeight: '700', color: COLORS.ink },
   input: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
     fontSize: 13,
     color: COLORS.ink,
   },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
-  chipActive: { backgroundColor: COLORS.deepGreen, borderColor: COLORS.deepGreen },
-  chipText: { fontSize: 11, fontWeight: '700', color: COLORS.ink },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: COLORS.softGreenBg, borderColor: COLORS.primaryGreen },
+  chipText: { fontSize: 12, fontWeight: '600', color: COLORS.ink },
+  chipTextActive: { color: COLORS.deepGreen },
   emptyBox: {
     alignItems: 'center',
-    paddingVertical: 44,
+    paddingVertical: 40,
     paddingHorizontal: 20,
     backgroundColor: COLORS.surface,
     borderRadius: 16,
     borderWidth: 1,
+    borderStyle: 'dashed',
     borderColor: COLORS.border,
     gap: 6,
   },
-  emptyTitle: { fontSize: 15, fontWeight: '800', color: COLORS.ink },
+  emptyTitle: { fontSize: 15, fontWeight: '700', color: COLORS.ink },
   emptySub: { fontSize: 12, color: COLORS.mutedInk, textAlign: 'center' },
   rmHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  rmAvatar: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
-  rmAvatarText: { color: '#fff', fontSize: 16, fontWeight: '900' },
-  rmName: { fontSize: 14, fontWeight: '800', color: COLORS.ink },
+  rmAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
+  rmAvatarText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800' },
+  rmName: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
   rmMeta: { fontSize: 11, color: COLORS.mutedInk, fontWeight: '600' },
   scoreBadge: {
-    backgroundColor: COLORS.accentGold,
+    backgroundColor: COLORS.softGreenBg,
     paddingHorizontal: 10,
-    paddingVertical: 5,
+    paddingVertical: 4,
     borderRadius: 999,
   },
-  scoreText: { fontSize: 12, fontWeight: '900', color: COLORS.deepGreen },
+  scoreText: { fontSize: 12, fontWeight: '800', color: COLORS.deepGreen },
   breakdownRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   breakItem: {
     width: '31%',
@@ -578,45 +592,46 @@ const styles = StyleSheet.create({
   breakLbl: { fontSize: 10, color: COLORS.mutedInk, fontWeight: '600' },
   sharedText: { fontSize: 11, fontWeight: '700', color: COLORS.primaryGreen },
   rmFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  contactText: { fontSize: 11, fontWeight: '700', color: COLORS.verifiedBlue },
-  removeLink: { fontSize: 11, fontWeight: '700', color: COLORS.danger },
+  contactText: { fontSize: 12, fontWeight: '600', color: COLORS.deepGreen },
+  removeLink: { fontSize: 12, fontWeight: '700', color: COLORS.danger },
   apptHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-  statusPill: { backgroundColor: '#FEF9C3', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 999 },
-  statusText: { fontSize: 10, fontWeight: '900', color: COLORS.accentGoldDark },
-  apptTime: { fontSize: 12, fontWeight: '700', color: COLORS.deepGreen },
-  smallBtn: { backgroundColor: COLORS.primaryGreen, paddingHorizontal: 12, paddingVertical: 7, borderRadius: 8 },
-  smallBtnText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  statusPill: { backgroundColor: '#FEF9C3', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 6 },
+  statusText: { fontSize: 10, fontWeight: '800', color: '#854D0E' },
+  apptTime: { fontSize: 12, fontWeight: '700', color: COLORS.ink },
+  smallBtn: { backgroundColor: COLORS.primaryGreen, paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8 },
+  smallBtnText: { color: '#FFFFFF', fontSize: 12, fontWeight: '700' },
   smallBtnOutline: {
     borderWidth: 1,
-    borderColor: COLORS.deepGreen,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 12,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderRadius: 8,
   },
-  smallBtnOutlineText: { color: COLORS.deepGreen, fontSize: 11, fontWeight: '800' },
+  smallBtnOutlineText: { color: COLORS.ink, fontSize: 12, fontWeight: '700' },
   checkRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8 },
-  checkText: { flex: 1, fontSize: 12, color: COLORS.ink, lineHeight: 18 },
+  checkText: { flex: 1, fontSize: 13, color: COLORS.ink, lineHeight: 19 },
   checkTextDone: { textDecorationLine: 'line-through', color: COLORS.mutedInk },
   flagItem: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  flagTitle: { fontSize: 13, fontWeight: '800', color: COLORS.ink },
+  flagTitle: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
   contactRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomColor: COLORS.border,
   },
   callBadge: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    backgroundColor: COLORS.primaryGreen,
+    backgroundColor: COLORS.softGreenBg,
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 999,
   },
-  callText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  callText: { color: COLORS.deepGreen, fontSize: 12, fontWeight: '700' },
   emergencyBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -624,8 +639,8 @@ const styles = StyleSheet.create({
     gap: 8,
     backgroundColor: COLORS.danger,
     paddingVertical: 11,
-    borderRadius: 10,
+    borderRadius: 12,
     marginTop: 4,
   },
-  emergencyText: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  emergencyText: { color: '#FFFFFF', fontSize: 13, fontWeight: '700' },
 });

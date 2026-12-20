@@ -35,6 +35,55 @@ function makeCampusIcon(shortName: string) {
   });
 }
 
+const ESRI_STREET_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}';
+const ESRI_TOPO_URL =
+  'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
+
+function attachBaseTiles(map: L.Map) {
+  let switchedToFallback = false;
+  let errorCount = 0;
+
+  const streetLayer = L.tileLayer(ESRI_STREET_URL, {
+    attribution: 'Tiles &copy; Esri',
+    maxZoom: 19,
+    crossOrigin: true,
+  }).addTo(map);
+
+  streetLayer.on('tileerror', () => {
+    errorCount += 1;
+    if (!switchedToFallback && errorCount >= 3) {
+      switchedToFallback = true;
+      map.removeLayer(streetLayer);
+      L.tileLayer(ESRI_TOPO_URL, {
+        attribution: 'Tiles &copy; Esri',
+        maxZoom: 19,
+        crossOrigin: true,
+      }).addTo(map);
+    }
+  });
+}
+
+function observeMapResize(map: L.Map, container: HTMLElement) {
+  const refresh = () => {
+    map.invalidateSize({ animate: false });
+  };
+  const rafId = window.requestAnimationFrame(refresh);
+  const t1 = window.setTimeout(refresh, 150);
+  const t2 = window.setTimeout(refresh, 450);
+
+  const observer =
+    typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => refresh()) : null;
+  observer?.observe(container);
+
+  return () => {
+    window.cancelAnimationFrame(rafId);
+    window.clearTimeout(t1);
+    window.clearTimeout(t2);
+    observer?.disconnect();
+  };
+}
+
 export function ListingsMap({
   listings,
   selectedUniversityId = 'all',
@@ -46,17 +95,18 @@ export function ListingsMap({
   const layerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current).setView([18.0268, -77.5037], 11);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
+    const container = containerRef.current;
+    if (!container || mapRef.current) return;
+    const map = L.map(container, { preferCanvas: false }).setView([18.0268, -77.5037], 11);
+    attachBaseTiles(map);
     const layer = L.layerGroup().addTo(map);
     mapRef.current = map;
     layerRef.current = layer;
 
+    const cleanupResize = observeMapResize(map, container);
+
     return () => {
+      cleanupResize();
       map.remove();
       mapRef.current = null;
       layerRef.current = null;
@@ -109,7 +159,13 @@ export function ListingsMap({
     });
 
     listings.forEach((item) => {
-      if (!Number.isFinite(item.lat) || !Number.isFinite(item.lng)) return;
+      if (
+        !Number.isFinite(item.lat) ||
+        !Number.isFinite(item.lng) ||
+        (item.lat === 0 && item.lng === 0)
+      ) {
+        return;
+      }
       bounds.push([item.lat, item.lng]);
       const uni = UNIVERSITIES.find((u) => u.uniId === item.universityId);
       const commute = estimateCommute(item.distanceKm);
@@ -186,7 +242,11 @@ export function ListingsMap({
     });
 
     if (bounds.length > 0) {
-      map.fitBounds(L.latLngBounds(bounds), { padding: [44, 44], maxZoom: 15 });
+      const targetBounds = L.latLngBounds(bounds);
+      map.whenReady(() => {
+        map.invalidateSize({ animate: false });
+        map.fitBounds(targetBounds, { padding: [44, 44], maxZoom: 15 });
+      });
     }
   }, [listings, selectedUniversityId, radiusKm, onSelectListing]);
 
@@ -231,12 +291,10 @@ export function LocationPickerMap({
   onChangeRef.current = onChange;
 
   useEffect(() => {
-    if (!containerRef.current || mapRef.current) return;
-    const map = L.map(containerRef.current).setView([lat, lng], 14);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap contributors',
-      maxZoom: 19,
-    }).addTo(map);
+    const container = containerRef.current;
+    if (!container || mapRef.current) return;
+    const map = L.map(container).setView([lat, lng], 14);
+    attachBaseTiles(map);
 
     const marker = L.marker([lat, lng], { icon: pinIcon, draggable: true }).addTo(map);
     marker.on('dragend', () => {
@@ -252,7 +310,10 @@ export function LocationPickerMap({
     mapRef.current = map;
     markerRef.current = marker;
 
+    const cleanupResize = observeMapResize(map, container);
+
     return () => {
+      cleanupResize();
       map.remove();
       mapRef.current = null;
       markerRef.current = null;

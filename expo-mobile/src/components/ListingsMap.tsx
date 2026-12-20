@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Callout, Circle, MapPressEvent, Marker, Region } from 'react-native-maps';
 import { Ionicons } from '@expo/vector-icons';
@@ -19,12 +19,23 @@ export function ListingsMap({
   maxDistanceKm,
   onSelectListing,
 }: ListingsMapProps) {
+  const mapRef = useRef<MapView | null>(null);
+  const [mapReady, setMapReady] = useState(false);
+
   const activeUni = useMemo(
     () => UNIVERSITIES.find((u) => u.uniId === selectedUniversityId),
     [selectedUniversityId],
   );
 
-  const initialRegion: Region = useMemo(() => {
+  const validListings = useMemo(
+    () =>
+      listings.filter(
+        (l) => Number.isFinite(l.lat) && Number.isFinite(l.lng) && l.lat !== 0 && l.lng !== 0,
+      ),
+    [listings],
+  );
+
+  const targetRegion: Region = useMemo(() => {
     if (activeUni) {
       return {
         latitude: activeUni.lat,
@@ -33,31 +44,36 @@ export function ListingsMap({
         longitudeDelta: 0.045,
       };
     }
-    const first = listings.find((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng) && l.lat !== 0);
+    const first = validListings[0];
     if (first) {
       return {
         latitude: first.lat,
         longitude: first.lng,
-        latitudeDelta: 0.08,
-        longitudeDelta: 0.08,
+        latitudeDelta: 0.12,
+        longitudeDelta: 0.12,
       };
     }
     return {
       latitude: UNIVERSITIES[0].lat,
       longitude: UNIVERSITIES[0].lng,
-      latitudeDelta: 0.08,
-      longitudeDelta: 0.08,
+      latitudeDelta: 0.12,
+      longitudeDelta: 0.12,
     };
-  }, [activeUni, listings]);
+  }, [activeUni, validListings]);
 
-  const validListings = useMemo(
-    () => listings.filter((l) => Number.isFinite(l.lat) && Number.isFinite(l.lng) && l.lat !== 0 && l.lng !== 0),
-    [listings],
-  );
+  useEffect(() => {
+    if (!mapReady || !mapRef.current) return;
+    mapRef.current.animateToRegion(targetRegion, 350);
+  }, [mapReady, selectedUniversityId, targetRegion]);
 
   return (
     <View style={styles.wrap}>
-      <MapView style={styles.map} initialRegion={initialRegion} key={selectedUniversityId}>
+      <MapView
+        ref={mapRef}
+        style={styles.map}
+        initialRegion={targetRegion}
+        onMapReady={() => setMapReady(true)}
+      >
         {activeUni && maxDistanceKm ? (
           <Circle
             center={{ latitude: activeUni.lat, longitude: activeUni.lng }}
@@ -75,7 +91,8 @@ export function ListingsMap({
             anchor={{ x: 0.5, y: 0.5 }}
           >
             <View style={styles.campusPin}>
-              <Ionicons name="school" size={14} color="#fff" />
+              <Ionicons name="school" size={12} color="#FFFFFF" />
+              <Text style={styles.campusPinText}>{uni.shortName.split(' ')[0]}</Text>
             </View>
             <Callout>
               <View style={styles.callout}>
@@ -103,6 +120,9 @@ export function ListingsMap({
                 <Text style={styles.pricePinText}>
                   {item.currency === 'USD' ? `$${item.price}` : `${Math.round(item.price / 1000)}k`}
                 </Text>
+                {item.isVerified ? (
+                  <Text style={styles.verifiedStar}>★</Text>
+                ) : null}
               </View>
               <Callout
                 onPress={() => onSelectListing(item.listingId)}
@@ -136,15 +156,15 @@ export function ListingsMap({
 
       <View style={styles.legendBar}>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: COLORS.deepGreen }]} />
+          <View style={[styles.legendDot, { backgroundColor: COLORS.ink, borderColor: COLORS.accentGold }]} />
           <Text style={styles.legendText}>Campus</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: COLORS.primaryGreen }]} />
+          <View style={[styles.legendDot, { backgroundColor: COLORS.primaryGreen, borderColor: COLORS.ink }]} />
           <Text style={styles.legendText}>Available ({validListings.filter((l) => l.isAvailable).length})</Text>
         </View>
         <View style={styles.legendItem}>
-          <View style={[styles.legendDot, { backgroundColor: '#64748B' }]} />
+          <View style={[styles.legendDot, { backgroundColor: '#64748B', borderColor: COLORS.ink }]} />
           <Text style={styles.legendText}>Occupied</Text>
         </View>
       </View>
@@ -165,7 +185,20 @@ export function LocationPickerMap({
   universityId,
   onChange,
 }: LocationPickerMapProps) {
+  const mapRef = useRef<MapView | null>(null);
   const uni = UNIVERSITIES.find((u) => u.uniId === universityId) || UNIVERSITIES[0];
+
+  useEffect(() => {
+    mapRef.current?.animateToRegion(
+      {
+        latitude: lat || uni.lat,
+        longitude: lng || uni.lng,
+        latitudeDelta: 0.03,
+        longitudeDelta: 0.03,
+      },
+      300,
+    );
+  }, [universityId]);
 
   const handlePress = (e: MapPressEvent) => {
     const { latitude, longitude } = e.nativeEvent.coordinate;
@@ -175,6 +208,7 @@ export function LocationPickerMap({
   return (
     <View style={styles.pickerWrap}>
       <MapView
+        ref={mapRef}
         style={styles.pickerMap}
         initialRegion={{
           latitude: lat || uni.lat,
@@ -187,7 +221,7 @@ export function LocationPickerMap({
         <Marker
           coordinate={{ latitude: uni.lat, longitude: uni.lng }}
           title={uni.shortName}
-          pinColor={COLORS.deepGreen}
+          pinColor={COLORS.ink}
         />
         <Marker
           coordinate={{ latitude: lat || uni.lat, longitude: lng || uni.lng }}
@@ -208,50 +242,69 @@ export function LocationPickerMap({
 const styles = StyleSheet.create({
   wrap: {
     flex: 1,
+    width: '100%',
     borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,
-    minHeight: 380,
+    backgroundColor: '#E2E8F0',
+    minHeight: 420,
   },
-  map: { flex: 1, minHeight: 380 },
+  map: {
+    ...StyleSheet.absoluteFillObject,
+  },
   campusPin: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: COLORS.deepGreen,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 8,
+    height: 26,
+    borderRadius: 13,
+    backgroundColor: COLORS.ink,
     borderWidth: 2,
     borderColor: COLORS.accentGold,
-    alignItems: 'center',
-    justifyContent: 'center',
+  },
+  campusPinText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: '700',
   },
   pricePin: {
-    backgroundColor: COLORS.primaryGreen,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    minWidth: 50,
+    height: 26,
     paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 999,
+    borderRadius: 13,
+    backgroundColor: COLORS.primaryGreen,
     borderWidth: 2,
-    borderColor: '#fff',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3,
+    borderColor: COLORS.ink,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.3,
+    shadowRadius: 4,
     elevation: 3,
   },
   pricePinOccupied: {
     backgroundColor: '#64748B',
   },
   pricePinText: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontSize: 11,
     fontWeight: '800',
+  },
+  verifiedStar: {
+    color: COLORS.accentGold,
+    fontSize: 11,
   },
   callout: {
     width: 210,
     padding: 4,
     gap: 2,
   },
-  calloutTitle: { fontSize: 13, fontWeight: '800', color: COLORS.ink },
+  calloutTitle: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
   calloutPrice: { fontSize: 12, fontWeight: '700', color: COLORS.deepGreen },
   calloutSub: { fontSize: 11, color: COLORS.mutedInk },
   calloutActions: {
@@ -260,7 +313,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   calloutLink: { fontSize: 11, fontWeight: '700', color: COLORS.primaryGreen },
-  calloutDir: { fontSize: 11, fontWeight: '700', color: COLORS.verifiedBlue },
+  calloutDir: { fontSize: 11, fontWeight: '700', color: COLORS.deepGreen, textDecorationLine: 'underline' },
   legendBar: {
     position: 'absolute',
     bottom: 10,
@@ -276,13 +329,13 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  legendDot: { width: 9, height: 9, borderRadius: 5 },
-  legendText: { fontSize: 11, fontWeight: '700', color: COLORS.ink },
+  legendDot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },
+  legendText: { fontSize: 11, fontWeight: '600', color: COLORS.mutedInk },
   pickerWrap: { gap: 6 },
   pickerMap: {
     width: '100%',
-    height: 220,
-    borderRadius: 12,
+    height: 230,
+    borderRadius: 14,
     overflow: 'hidden',
     borderWidth: 1,
     borderColor: COLORS.border,

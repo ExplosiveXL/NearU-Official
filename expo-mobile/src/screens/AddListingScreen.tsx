@@ -133,45 +133,46 @@ export function AddListingScreen() {
     >
       <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={20} color={COLORS.ink} />
+          <Ionicons name="arrow-back" size={22} color="#FFFFFF" />
         </Pressable>
         <Text style={styles.headerTitle}>
           {existing ? 'Edit Listing' : 'Add Property Listing'}
         </Text>
       </View>
 
-      <ScrollView
-        style={styles.flex}
-        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(insets.bottom, 20) + 20 }}
-        keyboardShouldPersistTaps="handled"
-      >
-        {error ? (
-          <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        ) : null}
+      <View style={styles.bodySurface}>
+        <ScrollView
+          style={styles.scrollFlex}
+          contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: Math.max(insets.bottom, 20) + 20 }}
+          keyboardShouldPersistTaps="handled"
+        >
+          {error ? (
+            <View style={styles.errorBox}>
+              <Ionicons name="alert-circle" size={16} color={COLORS.danger} />
+              <Text style={styles.errorText}>{error}</Text>
+            </View>
+          ) : null}
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Photos ({imageUrls.length}/6)</Text>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
-            <Pressable onPress={pickImages} style={styles.addPhotoBox}>
-              <Ionicons name="camera-outline" size={24} color={COLORS.deepGreen} />
-              <Text style={styles.addPhotoText}>Add Photos</Text>
-            </Pressable>
-            {imageUrls.map((uri, idx) => (
-              <View key={idx} style={styles.thumbWrap}>
-                <Image source={{ uri }} style={styles.thumb} />
-                <Pressable
-                  onPress={() => setImageUrls((prev) => prev.filter((_, i) => i !== idx))}
-                  style={styles.thumbRemove}
-                >
-                  <Ionicons name="close" size={14} color="#fff" />
-                </Pressable>
-              </View>
-            ))}
-          </ScrollView>
-        </View>
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Photos ({imageUrls.length}/6)</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
+              <Pressable onPress={pickImages} style={styles.addPhotoBox}>
+                <Ionicons name="camera-outline" size={24} color={COLORS.ink} />
+                <Text style={styles.addPhotoText}>Upload</Text>
+              </Pressable>
+              {imageUrls.map((uri, idx) => (
+                <View key={idx} style={styles.thumbWrap}>
+                  <Image source={{ uri }} style={styles.thumb} />
+                  <Pressable
+                    onPress={() => setImageUrls((prev) => prev.filter((_, i) => i !== idx))}
+                    style={styles.thumbRemove}
+                  >
+                    <Ionicons name="close" size={14} color="#fff" />
+                  </Pressable>
+                </View>
+              ))}
+            </ScrollView>
+          </View>
 
         <View style={styles.card}>
           <Text style={styles.sectionTitle}>Basic Details</Text>
@@ -341,42 +342,48 @@ export function AddListingScreen() {
           </View>
         </View>
 
-        <View style={styles.actionsRow}>
-          <Pressable onPress={() => handleSave('draft')} style={styles.draftBtn}>
-            <Text style={styles.draftBtnText}>Save Draft</Text>
-          </Pressable>
-          <Pressable onPress={() => handleSave('published')} style={styles.publishBtn}>
-            <Text style={styles.publishBtnText}>
-              {existing ? 'Update Listing' : 'Publish Listing'}
-            </Text>
-          </Pressable>
-        </View>
-      </ScrollView>
+          <View style={styles.actionsRow}>
+            <Pressable onPress={() => handleSave('draft')} style={styles.draftBtn}>
+              <Text style={styles.draftBtnText}>Save Draft</Text>
+            </Pressable>
+            <Pressable onPress={() => handleSave('published')} style={styles.publishBtn}>
+              <Text style={styles.publishBtnText}>
+                {existing ? 'Update Listing' : 'Publish Listing'}
+              </Text>
+            </Pressable>
+          </View>
+        </ScrollView>
+      </View>
     </KeyboardAvoidingView>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.background },
+  flex: { flex: 1, backgroundColor: COLORS.primaryGreen },
+  scrollFlex: { flex: 1 },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    backgroundColor: COLORS.surface,
-    paddingHorizontal: 14,
+    gap: 8,
+    backgroundColor: COLORS.primaryGreen,
+    paddingHorizontal: 12,
     paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   backBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.background,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  headerTitle: { fontSize: 17, fontWeight: '900', color: COLORS.ink },
+  headerTitle: { fontSize: 17, fontWeight: '800', color: '#FFFFFF' },
+  bodySurface: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
   errorBox: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -394,46 +401,43 @@ const styles = StyleSheet.create({
     padding: 14,
     gap: 10,
   },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: COLORS.ink },
-  label: { fontSize: 11, fontWeight: '700', color: COLORS.mutedInk },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
+  label: { fontSize: 12, fontWeight: '600', color: COLORS.mutedInk },
   input: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    fontSize: 13,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
     color: COLORS.ink,
   },
   row: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
-  chipActive: { backgroundColor: COLORS.deepGreen, borderColor: COLORS.deepGreen },
-  chipText: { fontSize: 11, fontWeight: '700', color: COLORS.ink },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: COLORS.softGreenBg, borderColor: COLORS.primaryGreen },
+  chipText: { fontSize: 12, fontWeight: '600', color: COLORS.ink },
+  chipTextActive: { color: COLORS.deepGreen },
   addPhotoBox: {
     width: 92,
     height: 92,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    borderStyle: 'dashed',
-    borderColor: COLORS.primaryGreen,
-    backgroundColor: COLORS.softGreenBg,
+    borderRadius: 14,
+    backgroundColor: COLORS.accentGold,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 4,
   },
-  addPhotoText: { fontSize: 10, fontWeight: '800', color: COLORS.deepGreen },
+  addPhotoText: { fontSize: 12, fontWeight: '700', color: COLORS.ink },
   thumbWrap: { position: 'relative' },
-  thumb: { width: 92, height: 92, borderRadius: 12 },
+  thumb: { width: 92, height: 92, borderRadius: 10 },
   thumbRemove: {
     position: 'absolute',
     top: 4,
@@ -453,23 +457,24 @@ const styles = StyleSheet.create({
     padding: 10,
     borderRadius: 10,
   },
-  distText: { flex: 1, fontSize: 12, fontWeight: '700', color: COLORS.deepGreen },
-  actionsRow: { flexDirection: 'row', gap: 10 },
+  distText: { flex: 1, fontSize: 12, fontWeight: '600', color: COLORS.deepGreen },
+  actionsRow: { flexDirection: 'row', gap: 12, marginTop: 4 },
   draftBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 13,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.surface,
+    flex: 1,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: COLORS.accentGold,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  draftBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
+  draftBtnText: { fontSize: 15, fontWeight: '700', color: COLORS.ink },
   publishBtn: {
     flex: 1,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: COLORS.primaryGreen,
-    paddingVertical: 13,
-    borderRadius: 12,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  publishBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  publishBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
 });

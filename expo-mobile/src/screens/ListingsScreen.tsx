@@ -90,129 +90,124 @@ export function ListingsScreen() {
   };
 
   return (
-    <View style={[styles.flex, { paddingTop: Math.max(insets.top, 8) }]}>
-      <View style={styles.header}>
-        <View style={styles.searchBar}>
-          <Ionicons name="search" size={18} color={COLORS.mutedInk} />
-          <TextInput
-            style={styles.searchInput}
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search listings, streets, amenities..."
-            placeholderTextColor="#94A3B8"
-          />
-          {searchQuery ? (
-            <Pressable onPress={() => setSearchQuery('')}>
-              <Ionicons name="close-circle" size={18} color={COLORS.mutedInk} />
-            </Pressable>
-          ) : null}
-        </View>
-
-        <View style={styles.controlsRow}>
-          <Pressable onPress={() => setFilterOpen(true)} style={styles.controlChip}>
-            <Ionicons name="options-outline" size={15} color={COLORS.deepGreen} />
-            <Text style={styles.controlChipText}>
-              Filters{activeCount > 0 ? ` (${activeCount})` : ''}
-            </Text>
-          </Pressable>
-
-          <Pressable onPress={cycleSort} style={styles.controlChip}>
-            <Ionicons name="swap-vertical" size={15} color={COLORS.deepGreen} />
-            <Text style={styles.controlChipText}>{currentSortLabel}</Text>
-          </Pressable>
-
-          <View style={styles.toggleWrap}>
-            <Pressable
-              onPress={() => setViewMode('list')}
-              style={[styles.toggleBtn, viewMode === 'list' && styles.toggleBtnActive]}
-            >
-              <Ionicons
-                name="list"
-                size={15}
-                color={viewMode === 'list' ? '#fff' : COLORS.deepGreen}
-              />
-            </Pressable>
-            <Pressable
-              onPress={() => setViewMode('map')}
-              style={[styles.toggleBtn, viewMode === 'map' && styles.toggleBtnActive]}
-            >
-              <Ionicons
-                name="map"
-                size={15}
-                color={viewMode === 'map' ? '#fff' : COLORS.deepGreen}
-              />
-            </Pressable>
-          </View>
-        </View>
-
-        <Text style={styles.countText}>
-          {filtered.length} {filtered.length === 1 ? 'property' : 'properties'} found
-        </Text>
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
+        <Text style={styles.headerTitle}>Listings</Text>
+        <Pressable
+          onPress={() => setViewMode(viewMode === 'map' ? 'list' : 'map')}
+          style={styles.mapToggleBtn}
+        >
+          <Ionicons name={viewMode === 'map' ? 'list' : 'map'} size={14} color={COLORS.ink} />
+          <Text style={styles.mapToggleText}>{viewMode === 'map' ? 'List' : 'Map'}</Text>
+        </Pressable>
       </View>
 
-      {viewMode === 'map' ? (
-        <View style={styles.mapWrap}>
-          <ListingsMap
-            listings={filtered}
-            selectedUniversityId={filters.universityId}
-            maxDistanceKm={filters.maxDistanceKm}
-            onSelectListing={(listingId) => navigation.navigate('ListingDetail', { listingId })}
-          />
-        </View>
-      ) : (
-        <FlatList
-          data={filtered}
-          keyExtractor={(item) => item.listingId}
-          contentContainerStyle={styles.listContent}
-          ListEmptyComponent={
-            <View style={styles.empty}>
-              <Ionicons name="home-outline" size={40} color={COLORS.mutedInk} />
-              <Text style={styles.emptyTitle}>No matching properties</Text>
-              <Text style={styles.emptySub}>Try adjusting your search or clearing filters.</Text>
-              {activeCount > 0 ? (
-                <Pressable onPress={() => setFilters(DEFAULT_FILTERS)} style={styles.resetBtn}>
-                  <Text style={styles.resetBtnText}>Clear all filters</Text>
-                </Pressable>
-              ) : null}
-            </View>
-          }
-          renderItem={({ item }) => {
-            const rec =
-              sortBy === 'recommended' ? scoreListingRecommendation(item, user) : undefined;
-            return (
-              <ListingCard
-                listing={item}
-                isSaved={savedIds.includes(item.listingId)}
-                onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
-                onToggleSave={() => toggleSaveListing(item.listingId)}
-                matchScore={rec?.score}
-                matchReason={rec?.reasons.join(' · ')}
-              />
-            );
-          }}
-        />
-      )}
+      <View style={styles.bodySurface}>
+        <View style={styles.topPad}>
+          <View style={styles.searchBox}>
+            <Ionicons name="search" size={18} color={COLORS.mutedInk} />
+            <TextInput
+              style={styles.searchInput}
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Search listings, streets, amenities..."
+              placeholderTextColor={COLORS.mutedInk}
+            />
+            {searchQuery ? (
+              <Pressable onPress={() => setSearchQuery('')}>
+                <Ionicons name="close-circle" size={18} color={COLORS.mutedInk} />
+              </Pressable>
+            ) : null}
+          </View>
 
-      {user?.accountType === 'landlord' ? (
-        <Pressable
-          onPress={() => navigation.navigate('AddListing')}
-          style={styles.fab}
-        >
-          <Ionicons name="add" size={26} color="#fff" />
-        </Pressable>
-      ) : null}
+          <View style={styles.controlsRow}>
+            <Pressable
+              onPress={() => setFilterOpen(true)}
+              style={[styles.controlBtn, activeCount > 0 && styles.controlBtnActive]}
+            >
+              <Ionicons
+                name="options-outline"
+                size={15}
+                color={activeCount > 0 ? COLORS.deepGreen : COLORS.ink}
+              />
+              <Text style={[styles.controlBtnText, activeCount > 0 && styles.controlBtnTextActive]}>
+                Filters{activeCount > 0 ? ` (${activeCount})` : ''}
+              </Text>
+            </Pressable>
+
+            <Pressable onPress={cycleSort} style={styles.controlBtn}>
+              <Ionicons name="swap-vertical" size={15} color={COLORS.ink} />
+              <Text style={styles.controlBtnText}>Sort: {currentSortLabel}</Text>
+            </Pressable>
+          </View>
+
+          <Text style={styles.resultsMeta}>
+            {filtered.length} {filtered.length === 1 ? 'property' : 'properties'} found
+          </Text>
+        </View>
+
+        {viewMode === 'map' ? (
+          <View style={styles.mapWrap}>
+            <ListingsMap
+              listings={filtered}
+              selectedUniversityId={filters.universityId}
+              maxDistanceKm={filters.maxDistanceKm}
+              onSelectListing={(listingId) => navigation.navigate('ListingDetail', { listingId })}
+            />
+          </View>
+        ) : (
+          <FlatList
+            data={filtered}
+            keyExtractor={(item) => item.listingId}
+            contentContainerStyle={styles.listContent}
+            ListEmptyComponent={
+              <View style={styles.empty}>
+                <Text style={styles.emptyText}>No matching properties found.</Text>
+                {activeCount > 0 ? (
+                  <Pressable onPress={() => setFilters(DEFAULT_FILTERS)} style={styles.resetInlineBtn}>
+                    <Text style={styles.resetInlineText}>Clear all filters</Text>
+                  </Pressable>
+                ) : null}
+              </View>
+            }
+            renderItem={({ item }) => {
+              const rec =
+                sortBy === 'recommended' ? scoreListingRecommendation(item, user) : undefined;
+              return (
+                <ListingCard
+                  listing={item}
+                  isSaved={savedIds.includes(item.listingId)}
+                  onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
+                  onToggleSave={() => toggleSaveListing(item.listingId)}
+                  matchScore={rec?.score}
+                  matchReason={rec?.reasons.join(' · ')}
+                />
+              );
+            }}
+          />
+        )}
+
+        {user?.accountType === 'landlord' ? (
+          <Pressable
+            onPress={() => navigation.navigate('AddListing')}
+            style={styles.fab}
+          >
+            <Ionicons name="add" size={26} color="#FFFFFF" />
+          </Pressable>
+        ) : null}
+      </View>
 
       <Modal visible={filterOpen} animationType="slide" transparent onRequestClose={() => setFilterOpen(false)}>
         <View style={styles.backdrop}>
           <View style={styles.sheet}>
             <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>Advanced Filters</Text>
+              <Text style={styles.sheetTitle}>Filters</Text>
               <Pressable onPress={() => setFilterOpen(false)}>
                 <Ionicons name="close" size={22} color={COLORS.ink} />
               </Pressable>
             </View>
 
-            <ScrollView contentContainerStyle={{ gap: 16, paddingBottom: 20 }}>
+            <ScrollView contentContainerStyle={{ gap: 12, paddingBottom: 16 }}>
               <View style={styles.group}>
                 <Text style={styles.groupLabel}>Campus</Text>
                 <View style={styles.chipWrap}>
@@ -393,7 +388,7 @@ export function ListingsScreen() {
                 <Text style={styles.clearBtnText}>Reset</Text>
               </Pressable>
               <Pressable onPress={() => setFilterOpen(false)} style={styles.applyBtn}>
-                <Text style={styles.applyBtnText}>Show {filtered.length} Results</Text>
+                <Text style={styles.applyBtnText}>Apply ({filtered.length})</Text>
               </Pressable>
             </View>
           </View>
@@ -404,97 +399,120 @@ export function ListingsScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.background },
+  screen: { flex: 1, backgroundColor: COLORS.primaryGreen },
   header: {
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    paddingBottom: 10,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-    gap: 10,
-  },
-  searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    backgroundColor: COLORS.background,
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: COLORS.primaryGreen,
   },
-  searchInput: { flex: 1, fontSize: 14, color: COLORS.ink, padding: 0 },
-  controlsRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  controlChip: {
+  headerTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  mapToggleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
-    paddingHorizontal: 11,
+    backgroundColor: COLORS.accentGold,
+    paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
-  },
-  controlChipText: { fontSize: 12, fontWeight: '700', color: COLORS.deepGreen },
-  toggleWrap: {
-    flexDirection: 'row',
-    marginLeft: 'auto',
-    backgroundColor: COLORS.background,
-    borderRadius: 999,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: 2,
-  },
-  toggleBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  toggleBtnActive: { backgroundColor: COLORS.deepGreen },
-  countText: { fontSize: 11, color: COLORS.mutedInk, fontWeight: '700' },
-  mapWrap: { flex: 1, padding: 12 },
-  listContent: { padding: 16, gap: 14, paddingBottom: 90 },
-  empty: { alignItems: 'center', paddingVertical: 60, gap: 8 },
-  emptyTitle: { fontSize: 16, fontWeight: '800', color: COLORS.ink },
-  emptySub: { fontSize: 13, color: COLORS.mutedInk },
-  resetBtn: {
-    marginTop: 6,
-    backgroundColor: COLORS.primaryGreen,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
     borderRadius: 10,
   },
-  resetBtnText: { color: '#fff', fontWeight: '800', fontSize: 12 },
-  fab: {
-    position: 'absolute',
-    right: 18,
-    bottom: 18,
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    backgroundColor: COLORS.primaryGreen,
+  mapToggleText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.ink,
+  },
+  bodySurface: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
+  topPad: {
+    paddingHorizontal: 16,
+    paddingTop: 16,
+  },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: COLORS.surface,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    height: 46,
+  },
+  searchInput: { flex: 1, fontSize: 14, color: COLORS.ink, padding: 0 },
+  controlsRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 12,
+    marginBottom: 12,
+  },
+  controlBtn: {
+    flex: 1,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
+    gap: 6,
+  },
+  controlBtnActive: {
+    backgroundColor: COLORS.softGreenBg,
+    borderColor: COLORS.primaryGreen,
+  },
+  controlBtnText: { fontSize: 12, fontWeight: '600', color: COLORS.ink },
+  controlBtnTextActive: { color: COLORS.deepGreen },
+  resultsMeta: { fontSize: 12, color: COLORS.mutedInk, marginBottom: 10 },
+  mapWrap: { flex: 1, paddingHorizontal: 16, paddingBottom: 16 },
+  listContent: { paddingHorizontal: 16, gap: 14, paddingBottom: 90 },
+  empty: { alignItems: 'center', paddingVertical: 40, gap: 10 },
+  emptyText: { fontSize: 14, color: COLORS.mutedInk },
+  resetInlineBtn: {
+    backgroundColor: COLORS.primaryGreen,
+    paddingHorizontal: 16,
+    paddingVertical: 9,
+    borderRadius: 12,
+  },
+  resetInlineText: { color: '#FFFFFF', fontWeight: '700', fontSize: 12 },
+  fab: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: COLORS.ink,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 8 },
     shadowOpacity: 0.25,
-    shadowRadius: 5,
-    elevation: 5,
+    shadowRadius: 12,
+    elevation: 6,
   },
   backdrop: {
     flex: 1,
-    backgroundColor: 'rgba(15, 23, 42, 0.45)',
+    backgroundColor: 'rgba(0, 0, 0, 0.45)',
     justifyContent: 'flex-end',
   },
   sheet: {
     backgroundColor: COLORS.surface,
-    borderTopLeftRadius: 22,
-    borderTopRightRadius: 22,
-    maxHeight: '86%',
-    padding: 16,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    maxHeight: '85%',
+    padding: 20,
     gap: 12,
   },
   sheetHeader: {
@@ -502,43 +520,46 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  sheetTitle: { fontSize: 18, fontWeight: '900', color: COLORS.ink },
-  group: { gap: 8 },
-  groupLabel: { fontSize: 12, fontWeight: '800', color: COLORS.ink },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  sheetTitle: { fontSize: 18, fontWeight: '800', color: COLORS.ink },
+  group: { gap: 6 },
+  groupLabel: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 7,
-    borderRadius: 999,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
-  chipActive: { backgroundColor: COLORS.deepGreen, borderColor: COLORS.deepGreen },
-  chipText: { fontSize: 11, fontWeight: '700', color: COLORS.ink },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: COLORS.softGreenBg, borderColor: COLORS.primaryGreen },
+  chipText: { fontSize: 12, fontWeight: '600', color: COLORS.ink },
+  chipTextActive: { color: COLORS.deepGreen },
   switchRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingVertical: 4,
   },
-  switchLabel: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
+  switchLabel: { fontSize: 13, fontWeight: '600', color: COLORS.ink },
   sheetFooter: { flexDirection: 'row', gap: 10 },
   clearBtn: {
-    paddingHorizontal: 18,
-    paddingVertical: 12,
+    flex: 1,
+    height: 46,
     borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   clearBtnText: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
   applyBtn: {
-    flex: 1,
-    backgroundColor: COLORS.primaryGreen,
-    paddingVertical: 12,
+    flex: 2,
+    height: 46,
     borderRadius: 12,
+    backgroundColor: COLORS.primaryGreen,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  applyBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  applyBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
 });

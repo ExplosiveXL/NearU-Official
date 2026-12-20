@@ -107,12 +107,13 @@ export function SettingsScreen() {
   };
 
   return (
-    <View style={[styles.flex, { paddingTop: Math.max(insets.top, 8) }]}>
-      <View style={styles.header}>
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
         <Text style={styles.headerTitle}>Profile & Preferences</Text>
       </View>
 
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
+      <View style={styles.bodySurface}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 40 }}>
         <View style={styles.card}>
           <View style={styles.profileTop}>
             <View style={[styles.avatar, { backgroundColor: avatarColor }]}>
@@ -254,46 +255,55 @@ export function SettingsScreen() {
           </View>
         </View>
 
-        <View style={styles.card}>
-          <Text style={styles.sectionTitle}>Push Notifications</Text>
-          <Pressable
-            onPress={handleEnablePush}
-            style={[styles.pushBtn, pushNotifyEnabled && styles.pushBtnDone]}
-          >
-            <Ionicons name="notifications-outline" size={18} color="#fff" />
-            <Text style={styles.pushBtnText}>
-              {pushNotifyEnabled ? 'Push Notifications Enabled' : 'Enable Push Notifications'}
+          <View style={styles.card}>
+            <Text style={styles.sectionTitle}>Push Notifications</Text>
+            <Pressable
+              onPress={handleEnablePush}
+              style={[styles.pushBtn, pushNotifyEnabled && styles.pushBtnDone]}
+            >
+              <Ionicons
+                name="notifications-outline"
+                size={18}
+                color={pushNotifyEnabled ? COLORS.deepGreen : COLORS.ink}
+              />
+              <Text style={[styles.pushBtnText, pushNotifyEnabled && { color: COLORS.deepGreen }]}>
+                {pushNotifyEnabled ? 'Push Notifications Enabled' : 'Enable Push Notifications'}
+              </Text>
+            </Pressable>
+            {notifyMsg ? <Text style={styles.notifyNote}>{notifyMsg}</Text> : null}
+          </View>
+
+          <Pressable onPress={handleSave} style={styles.saveBtn}>
+            <Text style={styles.saveBtnText}>
+              {savedBanner ? 'Saved to Appwrite!' : 'Save Profile Preferences'}
             </Text>
           </Pressable>
-          {notifyMsg ? <Text style={styles.notifyNote}>{notifyMsg}</Text> : null}
-        </View>
 
-        <Pressable onPress={handleSave} style={styles.saveBtn}>
-          <Text style={styles.saveBtnText}>
-            {savedBanner ? 'Saved to Appwrite!' : 'Save Profile Preferences'}
-          </Text>
-        </Pressable>
-
-        <Pressable onPress={signOut} style={styles.signOutBtn}>
-          <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
-          <Text style={styles.signOutText}>Sign Out</Text>
-        </Pressable>
-      </ScrollView>
+          <Pressable onPress={signOut} style={styles.signOutBtn}>
+            <Ionicons name="log-out-outline" size={18} color={COLORS.danger} />
+            <Text style={styles.signOutText}>Sign Out</Text>
+          </Pressable>
+        </ScrollView>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.background },
+  screen: { flex: 1, backgroundColor: COLORS.primaryGreen },
   header: {
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.primaryGreen,
     paddingHorizontal: 16,
-    paddingTop: 10,
     paddingBottom: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
-  headerTitle: { fontSize: 20, fontWeight: '900', color: COLORS.ink },
+  headerTitle: { fontSize: 18, fontWeight: '800', color: '#FFFFFF' },
+  bodySurface: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
   card: {
     backgroundColor: COLORS.surface,
     borderRadius: 16,
@@ -303,54 +313,55 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   profileTop: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  avatar: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { color: '#fff', fontSize: 22, fontWeight: '900' },
-  name: { fontSize: 16, fontWeight: '900', color: COLORS.ink },
+  avatar: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  avatarText: { color: '#FFFFFF', fontSize: 22, fontWeight: '800' },
+  name: { fontSize: 16, fontWeight: '800', color: COLORS.ink },
   email: { fontSize: 12, color: COLORS.mutedInk },
   colorRow: { flexDirection: 'row', gap: 10 },
-  colorDot: { width: 24, height: 24, borderRadius: 12 },
-  colorDotActive: { borderWidth: 3, borderColor: COLORS.ink },
+  colorDot: { width: 28, height: 28, borderRadius: 14, borderWidth: 2, borderColor: 'transparent' },
+  colorDotActive: { borderColor: COLORS.ink },
   barWrap: { gap: 4 },
   barTrack: { height: 7, borderRadius: 4, backgroundColor: '#E2E8F0', overflow: 'hidden' },
   barFill: { height: '100%', backgroundColor: COLORS.primaryGreen },
   barLabel: { fontSize: 11, fontWeight: '700', color: COLORS.deepGreen },
-  sectionTitle: { fontSize: 15, fontWeight: '800', color: COLORS.ink },
-  roleRow: { flexDirection: 'row', gap: 8 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
+  roleRow: { flexDirection: 'row', gap: 10 },
   roleBtn: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
+    height: 44,
+    borderRadius: 12,
     borderWidth: 1,
     borderColor: COLORS.border,
     alignItems: 'center',
-    backgroundColor: COLORS.background,
+    justifyContent: 'center',
+    backgroundColor: COLORS.surface,
   },
-  roleBtnActive: { backgroundColor: COLORS.deepGreen, borderColor: COLORS.deepGreen },
-  roleText: { fontSize: 13, fontWeight: '800', color: COLORS.ink },
-  roleTextActive: { color: '#fff' },
-  label: { fontSize: 11, fontWeight: '700', color: COLORS.mutedInk },
+  roleBtnActive: { backgroundColor: COLORS.primaryGreen, borderColor: COLORS.primaryGreen },
+  roleText: { fontSize: 14, fontWeight: '700', color: COLORS.ink },
+  roleTextActive: { color: '#FFFFFF' },
+  label: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
   input: {
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
     borderColor: COLORS.border,
-    borderRadius: 10,
-    paddingHorizontal: 10,
-    paddingVertical: 9,
-    fontSize: 13,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
     color: COLORS.ink,
   },
-  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 8,
     borderWidth: 1,
     borderColor: COLORS.border,
-    backgroundColor: COLORS.background,
+    backgroundColor: COLORS.surface,
   },
-  chipActive: { backgroundColor: COLORS.deepGreen, borderColor: COLORS.deepGreen },
-  chipText: { fontSize: 11, fontWeight: '700', color: COLORS.ink },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: COLORS.softGreenBg, borderColor: COLORS.primaryGreen },
+  chipText: { fontSize: 12, fontWeight: '600', color: COLORS.ink },
+  chipTextActive: { color: COLORS.deepGreen },
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   switchLabel: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
   pushBtn: {
@@ -358,29 +369,34 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: COLORS.primaryGreen,
-    paddingVertical: 12,
-    borderRadius: 10,
+    backgroundColor: COLORS.accentGold,
+    height: 44,
+    borderRadius: 22,
   },
-  pushBtnDone: { backgroundColor: COLORS.deepGreen },
-  pushBtnText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-  notifyNote: { fontSize: 11, color: COLORS.deepGreen, fontWeight: '700' },
+  pushBtnDone: {
+    backgroundColor: COLORS.softGreenBg,
+    borderWidth: 1,
+    borderColor: COLORS.primaryGreen,
+  },
+  pushBtnText: { color: COLORS.ink, fontSize: 14, fontWeight: '700' },
+  notifyNote: { fontSize: 12, color: COLORS.deepGreen, fontWeight: '600' },
   saveBtn: {
-    backgroundColor: COLORS.deepGreen,
-    paddingVertical: 14,
-    borderRadius: 12,
+    backgroundColor: COLORS.primaryGreen,
+    height: 48,
+    borderRadius: 24,
     alignItems: 'center',
+    justifyContent: 'center',
   },
-  saveBtnText: { color: '#fff', fontSize: 14, fontWeight: '800' },
+  saveBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '700' },
   signOutBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    borderWidth: 1.2,
+    borderWidth: 1,
     borderColor: COLORS.danger,
-    paddingVertical: 12,
-    borderRadius: 12,
+    height: 46,
+    borderRadius: 23,
   },
-  signOutText: { color: COLORS.danger, fontSize: 14, fontWeight: '800' },
+  signOutText: { color: COLORS.danger, fontSize: 14, fontWeight: '700' },
 });

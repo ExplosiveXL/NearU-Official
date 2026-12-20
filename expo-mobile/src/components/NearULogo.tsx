@@ -55,16 +55,16 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   badge: {
-    backgroundColor: COLORS.accentGold,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
   },
   wordmark: {
-    fontSize: 22,
-    fontWeight: '900',
-    letterSpacing: -0.4,
+    fontSize: 20,
+    fontWeight: '800',
+    letterSpacing: -0.5,
   },
 });

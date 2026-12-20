@@ -4,6 +4,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -36,38 +37,54 @@ export function HomeScreen() {
     unreadNotificationCount,
   } = useNearU();
   const [notifOpen, setNotifOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [selectedUni, setSelectedUni] = useState<string>(user?.universityId || 'all');
 
-  const visibleListings = useMemo(
-    () => listings.filter((l) => l.status === 'published' || l.landlordId === user?.uid),
-    [listings, user?.uid],
+  const published = useMemo(
+    () =>
+      listings.filter((l) => {
+        if (l.status !== 'published' && l.landlordId !== user?.uid) return false;
+        if (selectedUni !== 'all' && l.universityId !== selectedUni) return false;
+        if (search.trim()) {
+          const hay = `${l.title} ${l.description} ${l.locationAddress} ${l.universityName} ${l.amenities.join(' ')}`.toLowerCase();
+          return hay.includes(search.trim().toLowerCase());
+        }
+        return true;
+      }),
+    [listings, selectedUni, search, user?.uid],
   );
 
-  const recommended = useMemo(() => {
-    return visibleListings
-      .filter((l) => l.isAvailable)
-      .map((item) => ({ item, rec: scoreListingRecommendation(item, user) }))
-      .sort((a, b) => b.rec.score - a.rec.score)
-      .slice(0, 6);
-  }, [visibleListings, user]);
+  const recommended = useMemo(
+    () =>
+      [...published]
+        .map((item) => ({ item, rec: scoreListingRecommendation(item, user) }))
+        .sort((a, b) => b.rec.score - a.rec.score)
+        .slice(0, 6),
+    [published, user],
+  );
 
   const closest = useMemo(
-    () => [...visibleListings].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 6),
-    [visibleListings],
+    () => [...published].sort((a, b) => a.distanceKm - b.distanceKm).slice(0, 6),
+    [published],
   );
 
-  const singular = useMemo(
-    () => visibleListings.filter((l) => l.roomType === 'Single' || l.roomType === 'Studio').slice(0, 6),
-    [visibleListings],
+  const singleOccupancy = useMemo(
+    () => published.filter((l) => l.roomType === 'Single' || l.roomType === 'Studio').slice(0, 6),
+    [published],
   );
 
-  const campusCounts = useMemo(() => {
-    const map: Record<string, number> = {};
-    for (const u of UNIVERSITIES) map[u.uniId] = 0;
-    for (const l of visibleListings) {
-      map[l.universityId] = (map[l.universityId] || 0) + 1;
-    }
-    return map;
-  }, [visibleListings]);
+  const campusStats = useMemo(
+    () =>
+      UNIVERSITIES.map((uni) => {
+        const items = listings.filter((l) => l.status === 'published' && l.universityId === uni.uniId);
+        const avgPrice =
+          items.length > 0
+            ? Math.round(items.reduce((sum, l) => sum + l.price, 0) / items.length)
+            : 0;
+        return { uni, count: items.length, avgPrice };
+      }),
+    [listings],
+  );
 
   const handleNotificationTarget = (target: NonNullable<AppNotification['target']>) => {
     if (target.kind === 'listing' && target.id) {
@@ -84,58 +101,57 @@ export function HomeScreen() {
   };
 
   return (
-    <View style={styles.flex}>
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={{ paddingBottom: 28 }}
-        showsVerticalScrollIndicator={false}
-      >
-        <View style={[styles.hero, { paddingTop: Math.max(insets.top, 12) + 10 }]}>
-          <View style={styles.topBar}>
-            <NearULogo size={32} lightText />
-            <Pressable onPress={() => setNotifOpen(true)} style={styles.bellBtn}>
-              <Ionicons name="notifications-outline" size={21} color="#fff" />
-              {unreadNotificationCount > 0 ? (
-                <View style={styles.bellBadge}>
-                  <Text style={styles.bellBadgeText}>
-                    {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
-                  </Text>
-                </View>
-              ) : null}
-            </Pressable>
-          </View>
-
-          <Text style={styles.greeting}>
-            Hey {user?.fullName.split(' ')[0] || 'there'}!
-          </Text>
-          <Text style={styles.heroSub}>
-            {user?.accountType === 'landlord'
-              ? 'Manage your verified student rentals and viewing requests.'
-              : `Discover safe off-campus housing near ${user?.universityName || 'campus'}.`}
-          </Text>
-
-          <Pressable
-            onPress={() => navigation.navigate('Listings')}
-            style={styles.searchTrigger}
-          >
-            <Ionicons name="search" size={18} color={COLORS.mutedInk} />
-            <Text style={styles.searchTriggerText}>Search campus, street, or amenity...</Text>
+    <View style={styles.screen}>
+      <View style={[styles.header, { paddingTop: Math.max(insets.top, 10) + 6 }]}>
+        <NearULogo size={30} lightText />
+        <View style={styles.headerActions}>
+          <Pressable onPress={() => setNotifOpen(true)} style={styles.iconBtn}>
+            <Ionicons name="notifications-outline" size={22} color="#FFFFFF" />
+            {unreadNotificationCount > 0 ? (
+              <View style={styles.badge}>
+                <Text style={styles.badgeText}>
+                  {unreadNotificationCount > 9 ? '9+' : unreadNotificationCount}
+                </Text>
+              </View>
+            ) : null}
+          </Pressable>
+          <Pressable onPress={() => navigation.navigate('Profile')} style={styles.iconBtn}>
+            <Ionicons name="person-circle-outline" size={25} color="#FFFFFF" />
           </Pressable>
         </View>
+      </View>
 
-        <View style={styles.body}>
+      <View style={styles.bodySurface}>
+        <ScrollView
+          contentContainerStyle={styles.content}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.searchBox}>
+            <Ionicons name="search" size={18} color={COLORS.mutedInk} />
+            <TextInput
+              style={styles.searchInput}
+              placeholder="Search by address, amenity, campus, or room..."
+              placeholderTextColor={COLORS.mutedInk}
+              value={search}
+              onChangeText={setSearch}
+            />
+            {search.length > 0 ? (
+              <Pressable onPress={() => setSearch('')}>
+                <Ionicons name="close-circle" size={18} color={COLORS.mutedInk} />
+              </Pressable>
+            ) : null}
+          </View>
+
           <View style={styles.quickRow}>
             {[
-              { label: 'Map View', icon: 'map-outline' as const, onPress: () => navigation.navigate('Listings', { viewMode: 'map' }) },
               { label: 'Roommates', icon: 'people-outline' as const, onPress: () => navigation.navigate('Hub', { initialSection: 'roommates' }) },
-              { label: 'Budget', icon: 'calculator-outline' as const, onPress: () => navigation.navigate('Hub', { initialSection: 'budget' }) },
+              { label: 'Budget Calc', icon: 'calculator-outline' as const, onPress: () => navigation.navigate('Hub', { initialSection: 'budget' }) },
               { label: 'Viewings', icon: 'calendar-outline' as const, onPress: () => navigation.navigate('Hub', { initialSection: 'viewings' }) },
-              { label: 'Safety', icon: 'shield-checkmark-outline' as const, onPress: () => navigation.navigate('Hub', { initialSection: 'safety' }) },
+              { label: 'Safety Guide', icon: 'shield-checkmark-outline' as const, onPress: () => navigation.navigate('Hub', { initialSection: 'safety' }) },
             ].map((item) => (
-              <Pressable key={item.label} onPress={item.onPress} style={styles.quickCard}>
-                <View style={styles.quickIcon}>
-                  <Ionicons name={item.icon} size={18} color={COLORS.deepGreen} />
-                </View>
+              <Pressable key={item.label} onPress={item.onPress} style={styles.quickBtn}>
+                <Ionicons name={item.icon} size={18} color={COLORS.deepGreen} />
                 <Text style={styles.quickLabel} numberOfLines={1}>
                   {item.label}
                 </Text>
@@ -143,126 +159,119 @@ export function HomeScreen() {
             ))}
           </View>
 
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Explore by Campus</Text>
-            </View>
-            <View style={styles.campusGrid}>
-              {UNIVERSITIES.map((uni) => (
-                <Pressable
-                  key={uni.uniId}
-                  onPress={() => navigation.navigate('Listings', { initialUniversityId: uni.uniId })}
-                  style={styles.campusCard}
-                >
-                  <View style={styles.campusBadge}>
-                    <Ionicons name="school" size={16} color={COLORS.deepGreen} />
-                  </View>
-                  <Text style={styles.campusName} numberOfLines={1}>
-                    {uni.shortName}
-                  </Text>
-                  <Text style={styles.campusCount}>
-                    {campusCounts[uni.uniId] || 0} listings
-                  </Text>
-                </Pressable>
-              ))}
-            </View>
+          <View style={[styles.sectionHeader, { marginTop: 14 }]}>
+            <Text style={styles.sectionTitle}>Explore by Campus</Text>
+          </View>
+          <View style={styles.campusGrid}>
+            {campusStats.map(({ uni, count, avgPrice }) => (
+              <Pressable
+                key={uni.uniId}
+                onPress={() => navigation.navigate('Listings', { initialUniversityId: uni.uniId })}
+                style={[styles.campusCard, selectedUni === uni.uniId && styles.campusCardActive]}
+              >
+                <Text style={styles.campusTitle} numberOfLines={1}>{uni.shortName}</Text>
+                <Text style={styles.campusSub}>
+                  {count} {count === 1 ? 'listing' : 'listings'}
+                  {avgPrice > 0 ? ` · avg $${Math.round(avgPrice / 1000)}k` : ''}
+                </Text>
+              </Pressable>
+            ))}
           </View>
 
-          {recommended.length > 0 ? (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Recommended for You</Text>
-                <Pressable onPress={() => navigation.navigate('Listings')}>
-                  <Text style={styles.seeAll}>See all</Text>
-                </Pressable>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.hList}
-              >
-                {recommended.map(({ item, rec }) => (
-                  <ListingCard
-                    key={item.listingId}
-                    listing={item}
-                    compact
-                    isSaved={savedIds.includes(item.listingId)}
-                    onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
-                    onToggleSave={() => toggleSaveListing(item.listingId)}
-                    matchScore={rec.score}
-                    matchReason={rec.reasons.join(' · ')}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-
-          {closest.length > 0 ? (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Closest to Campus</Text>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.hList}
-              >
-                {closest.map((item) => (
-                  <ListingCard
-                    key={item.listingId}
-                    listing={item}
-                    compact
-                    isSaved={savedIds.includes(item.listingId)}
-                    onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
-                    onToggleSave={() => toggleSaveListing(item.listingId)}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-
-          {singular.length > 0 ? (
-            <View style={styles.section}>
-              <View style={styles.sectionHeader}>
-                <Text style={styles.sectionTitle}>Singular Occupancy</Text>
-              </View>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.hList}
-              >
-                {singular.map((item) => (
-                  <ListingCard
-                    key={item.listingId}
-                    listing={item}
-                    compact
-                    isSaved={savedIds.includes(item.listingId)}
-                    onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
-                    onToggleSave={() => toggleSaveListing(item.listingId)}
-                  />
-                ))}
-              </ScrollView>
-            </View>
-          ) : null}
-
-          {user?.accountType === 'landlord' ? (
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.uniBar}>
             <Pressable
-              onPress={() => navigation.navigate('AddListing')}
-              style={styles.landlordBanner}
+              onPress={() => setSelectedUni('all')}
+              style={[styles.uniBtn, selectedUni === 'all' && styles.uniBtnActive]}
             >
-              <View style={{ flex: 1 }}>
-                <Text style={styles.landlordBannerTitle}>List a Student Property</Text>
-                <Text style={styles.landlordBannerSub}>
-                  Pin it on the campus map and upload photos directly from your phone.
-                </Text>
-              </View>
-              <View style={styles.landlordPlus}>
-                <Ionicons name="add" size={24} color={COLORS.deepGreen} />
-              </View>
+              <Text style={[styles.uniBtnText, selectedUni === 'all' && styles.uniBtnTextActive]}>
+                All Campuses
+              </Text>
             </Pressable>
-          ) : null}
-        </View>
-      </ScrollView>
+            {UNIVERSITIES.map((u) => (
+              <Pressable
+                key={u.uniId}
+                onPress={() => setSelectedUni(u.uniId)}
+                style={[styles.uniBtn, selectedUni === u.uniId && styles.uniBtnActive]}
+              >
+                <Text style={[styles.uniBtnText, selectedUni === u.uniId && styles.uniBtnTextActive]}>
+                  {u.shortName}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Recommended for You</Text>
+            <Pressable onPress={() => navigation.navigate('Listings')}>
+              <Ionicons name="arrow-forward" size={20} color={COLORS.ink} />
+            </Pressable>
+          </View>
+          {recommended.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+              {recommended.map(({ item, rec }) => (
+                <ListingCard
+                  key={item.listingId}
+                  listing={item}
+                  compact
+                  isSaved={savedIds.includes(item.listingId)}
+                  onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
+                  onToggleSave={() => toggleSaveListing(item.listingId)}
+                  matchScore={rec.score}
+                  matchReason={rec.reasons.join(' · ')}
+                />
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.emptyText}>No published listings found for this campus yet.</Text>
+          )}
+
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Houses Closest to You</Text>
+            <Pressable onPress={() => navigation.navigate('Listings')}>
+              <Ionicons name="arrow-forward" size={20} color={COLORS.ink} />
+            </Pressable>
+          </View>
+          {closest.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+              {closest.map((item) => (
+                <ListingCard
+                  key={item.listingId}
+                  listing={item}
+                  compact
+                  isSaved={savedIds.includes(item.listingId)}
+                  onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
+                  onToggleSave={() => toggleSaveListing(item.listingId)}
+                />
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.emptyText}>No published listings found for this campus yet.</Text>
+          )}
+
+          <View style={styles.sectionHeader}>
+            <Text style={styles.sectionTitle}>Singular Occupancy</Text>
+            <Pressable onPress={() => navigation.navigate('Listings')}>
+              <Ionicons name="arrow-forward" size={20} color={COLORS.ink} />
+            </Pressable>
+          </View>
+          {singleOccupancy.length > 0 ? (
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.carousel}>
+              {singleOccupancy.map((item) => (
+                <ListingCard
+                  key={item.listingId}
+                  listing={item}
+                  compact
+                  isSaved={savedIds.includes(item.listingId)}
+                  onPress={() => navigation.navigate('ListingDetail', { listingId: item.listingId })}
+                  onToggleSave={() => toggleSaveListing(item.listingId)}
+                />
+              ))}
+            </ScrollView>
+          ) : (
+            <Text style={styles.emptyText}>No single or studio listings match your current filter.</Text>
+          )}
+        </ScrollView>
+      </View>
 
       <NotificationsModal
         visible={notifOpen}
@@ -274,30 +283,24 @@ export function HomeScreen() {
 }
 
 const styles = StyleSheet.create({
-  flex: { flex: 1, backgroundColor: COLORS.background },
-  container: { flex: 1 },
-  hero: {
-    backgroundColor: COLORS.deepGreen,
-    paddingHorizontal: 16,
-    paddingBottom: 20,
-    borderBottomLeftRadius: 24,
-    borderBottomRightRadius: 24,
-    gap: 10,
-  },
-  topBar: {
+  screen: { flex: 1, backgroundColor: COLORS.primaryGreen },
+  header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingBottom: 12,
+    backgroundColor: COLORS.primaryGreen,
   },
-  bellBtn: {
+  headerActions: { flexDirection: 'row', gap: 6 },
+  iconBtn: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.14)',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  bellBadge: {
+  badge: {
     position: 'absolute',
     top: 4,
     right: 4,
@@ -307,98 +310,115 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.danger,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 4,
   },
-  bellBadgeText: { color: '#fff', fontSize: 9, fontWeight: '900' },
-  greeting: { fontSize: 22, fontWeight: '900', color: '#fff', marginTop: 4 },
-  heroSub: { fontSize: 13, color: '#D8F3DC', fontWeight: '500' },
-  searchTrigger: {
+  badgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  bodySurface: {
+    flex: 1,
+    backgroundColor: COLORS.background,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    overflow: 'hidden',
+  },
+  content: {
+    padding: 16,
+    paddingBottom: 32,
+  },
+  searchBox: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
     backgroundColor: COLORS.surface,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 11,
-    marginTop: 4,
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    height: 46,
   },
-  searchTriggerText: { fontSize: 13, color: COLORS.mutedInk, fontWeight: '500' },
-  body: { padding: 16, gap: 20 },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: COLORS.ink,
+    padding: 0,
+  },
   quickRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: 6,
+    gap: 8,
+    marginTop: 12,
   },
-  quickCard: {
+  quickBtn: {
     flex: 1,
     alignItems: 'center',
-    gap: 5,
-    backgroundColor: COLORS.surface,
+    justifyContent: 'center',
+    gap: 4,
     paddingVertical: 10,
     paddingHorizontal: 4,
     borderRadius: 12,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  quickIcon: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
     backgroundColor: COLORS.softGreenBg,
-    alignItems: 'center',
-    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: 'rgba(56, 176, 0, 0.22)',
   },
-  quickLabel: { fontSize: 10, fontWeight: '700', color: COLORS.ink },
-  section: { gap: 10 },
+  quickLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: COLORS.deepGreen,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    marginTop: 20,
+    marginBottom: 12,
   },
-  sectionTitle: { fontSize: 17, fontWeight: '900', color: COLORS.ink },
-  seeAll: { fontSize: 12, fontWeight: '800', color: COLORS.primaryGreen },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.ink,
+  },
   campusGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
+    gap: 8,
   },
   campusCard: {
-    width: '48%',
+    width: '48.5%',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
     backgroundColor: COLORS.surface,
-    borderRadius: 14,
     borderWidth: 1,
     borderColor: COLORS.border,
-    padding: 12,
-    gap: 4,
   },
-  campusBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
+  campusCardActive: {
+    borderColor: COLORS.primaryGreen,
     backgroundColor: COLORS.softGreenBg,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 2,
   },
-  campusName: { fontSize: 13, fontWeight: '800', color: COLORS.ink },
-  campusCount: { fontSize: 11, color: COLORS.mutedInk, fontWeight: '600' },
-  hList: { gap: 12, paddingRight: 4 },
-  landlordBanner: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
+  campusTitle: { fontSize: 13, fontWeight: '700', color: COLORS.ink },
+  campusSub: { fontSize: 11, color: COLORS.mutedInk, marginTop: 2 },
+  uniBar: {
+    gap: 8,
+    paddingTop: 14,
+    paddingBottom: 6,
+  },
+  uniBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  uniBtnActive: {
     backgroundColor: COLORS.deepGreen,
-    borderRadius: 16,
-    padding: 16,
+    borderColor: COLORS.deepGreen,
   },
-  landlordBannerTitle: { fontSize: 15, fontWeight: '900', color: '#fff' },
-  landlordBannerSub: { fontSize: 12, color: '#D8F3DC', marginTop: 2 },
-  landlordPlus: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.accentGold,
-    alignItems: 'center',
-    justifyContent: 'center',
+  uniBtnText: { fontSize: 12, fontWeight: '600', color: COLORS.ink },
+  uniBtnTextActive: { color: '#FFFFFF' },
+  carousel: { gap: 12, paddingBottom: 6 },
+  emptyText: {
+    textAlign: 'center',
+    marginTop: 12,
+    color: COLORS.mutedInk,
+    fontSize: 14,
   },
 });
