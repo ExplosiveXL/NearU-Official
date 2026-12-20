@@ -1,0 +1,52 @@
+{
+  "expo": {
+    "name": "NearU",
+    "slug": "nearu-student-housing",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#38B000"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "NearU uses your location to show off-campus housing near your university.",
+        "NSPhotoLibraryUsageDescription": "NearU lets landlords upload property photos to their housing listings."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#38B000"
+      },
+      "permissions": [
+        "ACCESS_FINE_LOCATION",
+        "ACCESS_COARSE_LOCATION",
+        "READ_MEDIA_IMAGES",
+        "POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow NearU to access your photos to upload property images."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow NearU to show rental listings closest to your campus."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#38B000"
+        }
+      ]
+    ]
+  }
+}

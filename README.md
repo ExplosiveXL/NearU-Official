@@ -1,11 +1,23 @@
-<div align="center">
+# NearU
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Student off-campus housing app built with React Native, Expo Go and Appwrite.
 
-  <h1>Built with AI Studio</h2>
+## Run
+```bash
+npm install
+npx expo start
+```
+Scan the QR code with Expo Go.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+## Configuration
+Create a `.env` file:
+```
+EXPO_PUBLIC_APPWRITE_ENDPOINT=https://nyc.cloud.appwrite.io/v1
+EXPO_PUBLIC_APPWRITE_PROJECT_ID=6b18731b002e244c3a09
+EXPO_PUBLIC_APPWRITE_PLATFORM=host.exp.exponent
+```
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
-
-</div>
+## Test
+```bash
+npm test
+```
